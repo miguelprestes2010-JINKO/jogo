@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fox Adventure: Minecraft Cake Quest</title>
+    <!-- Tailwind CSS para estruturação rápida e moderna -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts para uma tipografia pixelada que combina com Minecraft -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Press Start 2P', monospace;
+            background-color: #111827;
+            touch-action: manipulation;
+        }
+        /* Estilização para o Canvas manter o aspecto pixel art nítido */
+        canvas {
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.7), 0 10px 10px -5px rgba(0, 0, 0, 0.7);
+            border: 6px solid #4a3728; /* Borda cor de terra/madeira do Minecraft */
+            background: linear-gradient(to bottom, #4f85e2 0%, #a2c2f2 100%); /* Céu azul */
+        }
+        /* Ajuste de botões para efeito de profundidade 3D retro */
+        .btn-retro {
+            position: relative;
+            transition: all 0.1s ease;
+            border-bottom: 6px solid rgba(0,0,0,0.4);
+            text-shadow: 2px 2px 0px rgba(0,0,0,0.5);
+        }
+        .btn-retro:active {
+            transform: translateY(4px);
+            border-bottom-width: 2px;
+        }
+        /* Esconder barras de rolagem indesejadas no mobile */
+        .no-select {
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -khtml-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen p-2 text-white no-select overflow-x-hidden">
+
+    <!-- Container Principal -->
+    <div class="w-full max-w-4xl flex flex-col items-center">
+        <!-- Título do Jogo -->
+        <header class="text-center mb-4">
+            <h1 class="text-xl md:text-3xl font-bold tracking-wider text-yellow-400 drop-shadow-[0_4px_0_rgba(0,0,0,1)]">
+                FOX ADVENTURE
+            </h1>
+            <p class="text-[8px] md:text-xs text-green-400 mt-1 drop-shadow-[0_2px_0_rgba(0,0,0,1)]">
+                MINECRAFT CAKE QUEST
+            </p>
+        </header>
+
+        <!-- Painel Superior de Status -->
+        <div class="w-full max-w-3xl bg-gray-900 border-4 border-gray-700 p-3 mb-2 rounded flex flex-wrap justify-between items-center text-[10px] md:text-xs">
+            <div>Nível: <span id="level-display" class="text-yellow-400">1/10</span></div>
+            <div class="flex items-center gap-1">
+                Ingrediente: <span id="target-item" class="text-pink-400">Trigo🌾</span>
+            </div>
+            <div>Vidas: <span id="lives-display" class="text-red-500">❤️❤️❤️</span></div>
+        </div>
+
+        <!-- Área de Jogo (Canvas) -->
+        <div class="relative w-full max-w-3xl flex justify-center">
+            <canvas id="gameCanvas" width="800" height="450" class="w-full h-auto rounded-lg"></canvas>
+
+            <!-- Tela de Início / Overlay -->
+            <div id="start-screen" class="absolute inset-0 bg-black/80 flex flex-col items-center justify-center p-6 text-center rounded-lg border-6 border-[#4a3728]">
+                <h2 class="text-lg md:text-2xl text-yellow-400 mb-4 animate-bounce">A busca pelo Bolo!</h2>
+                <p class="text-[9px] md:text-xs max-w-md leading-relaxed mb-6 text-gray-300">
+                    Nossa amiga Raposa quer fazer um bolo do Minecraft! Ajude-a a passar por 10 perigosos níveis de parkour para coletar os ingredientes: <br>
+                    <span class="text-yellow-300">Trigo</span>, <span class="text-white">Açúcar</span>, <span class="text-red-400">Ovos</span> e <span class="text-blue-300">Baldes de Leite</span>. <br><br>
+                    Cuidado com a <span class="text-red-500 font-bold">LAVA</span> e o abismo!
+                </p>
+                <button id="start-btn" class="btn-retro bg-green-600 hover:bg-green-500 text-white px-6 py-3 rounded text-xs md:text-sm">
+                    JOGAR!
+                </button>
+            </div>
+
+            <!-- Tela de Vitória do Nível -->
+            <div id="next-level-screen" class="absolute inset-0 bg-black/75 hidden flex flex-col items-center justify-center p-6 text-center rounded-lg">
+                <h2 class="text-lg md:text-2xl text-green-400 mb-3">INGREDIENTE COLETADO!</h2>
+                <p id="level-win-message" class="text-[10px] md:text-xs text-gray-200 mb-6"></p>
+                <button id="next-level-btn" class="btn-retro bg-yellow-500 hover:bg-yellow-400 text-black font-bold px-6 py-3 rounded text-xs">
+                    PRÓXIMO NÍVEL
+                </button>
+            </div>
+
+            <!-- Tela de Game Over -->
+            <div id="game-over-screen" class="absolute inset-0 bg-red-950/90 hidden flex flex-col items-center justify-center p-6 text-center rounded-lg">
+                <h2 class="text-xl md:text-3xl text-red-500 mb-4 animate-pulse">FIM DE JOGO</h2>
+                <p class="text-[10px] md:text-xs text-gray-300 mb-6">A raposinha caiu no perigo ou ficou sem vidas!</p>
+                <button id="restart-btn" class="btn-retro bg-red-600 hover:bg-red-500 text-white px-6 py-3 rounded text-xs">
+                    TENTAR NOVAMENTE
+                </button>
+            </div>
+
+            <!-- Tela de Vitória Final -->
+            <div id="victory-screen" class="absolute inset-0 bg-purple-950/95 hidden flex flex-col items-center justify-center p-6 text-center rounded-lg border-6 border-yellow-500">
+                <h2 class="text-xl md:text-3xl text-yellow-400 mb-4">🍰 PARABÉNS! 🍰</h2>
+                <p class="text-[10px] md:text-sm text-green-300 max-w-lg leading-relaxed mb-6">
+                    Você superou todos os 10 níveis de parkour, coletou todos os ingredientes e fez o bolo perfeito de Minecraft com a raposinha!
+                </p>
+                <div class="text-4xl mb-6">🦊🎂🎉</div>
+                <button id="play-again-btn" class="btn-retro bg-purple-600 hover:bg-purple-500 text-white px-6 py-3 rounded text-xs">
+                    JOGAR DE NOVO
+                </button>
+            </div>
+        </div>
+
+        <!-- Instruções de Controles -->
+        <div class="w-full max-w-3xl mt-3 grid grid-cols-1 md:grid-cols-2 gap-2 text-[8px] md:text-[10px] text-gray-400 bg-gray-900/60 p-3 rounded border border-gray-800">
+            <div>
+                <p class="text-yellow-500 font-bold mb-1">Controles Teclado:</p>
+                <p>• <span class="text-white font-bold">A / D</span> ou <span class="text-white font-bold">← / →</span>: Mover esquerda/direita</p>
+                <p>• <span class="text-white font-bold">ESPAÇO / W</span> ou <span class="text-white font-bold">↑</span>: Pular (segure para pular mais alto)</p>
+            </div>
+            <div>
+                <p class="text-green-500 font-bold mb-1">Dica de Minecraft:</p>
+                <p>• Plataformas de folhas de árvore quebram após 1.5s ao pisar nelas!</p>
+                <p>• Cogumelos te dão um super impulso para cima!</p>
+            </div>
+        </div>
+
+        <!-- Controles Virtuais para Celulares / Touch -->
+        <div class="w-full max-w-md mt-4 grid grid-cols-3 gap-4 md:hidden px-4">
+            <div class="flex gap-2 col-span-2">
+                <button id="ctrl-left" class="w-1/2 py-4 bg-gray-700 active:bg-gray-600 text-white font-bold rounded-lg text-lg select-none btn-retro border-gray-800">◀</button>
+                <button id="ctrl-right" class="w-1/2 py-4 bg-gray-700 active:bg-gray-600 text-white font-bold rounded-lg text-lg select-none btn-retro border-gray-800">▶</button>
+            </div>
+            <div>
+                <button id="ctrl-jump" class="w-full py-4 bg-yellow-600 active:bg-yellow-500 text-white font-bold rounded-lg text-lg select-none btn-retro border-yellow-800">PULO</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script de lógica do jogo -->
+    <script>
+        // --- SISTEMA DE ÁUDIO SINTETIZADO (Web Audio API) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'jump') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(400, now + 0.15);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.15);
+                osc.start(now);
+                osc.stop(now + 0.15);
+            } else if (type === 'collect') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(300, now);
+                osc.frequency.setValueAtTime(450, now + 0.08);
+                osc.frequency.setValueAtTime(600, now + 0.16);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.25);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            } else if (type === 'hit') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(120, now);
+                osc.frequency.linearRampToValueAtTime(40, now + 0.2);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.2);
+                osc.start(now);
+                osc.stop(now + 0.2);
+            } else if (type === 'mushroom') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(200, now);
+                osc.frequency.exponentialRampToValueAtTime(800, now + 0.25);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.25);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            } else if (type === 'level-win') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(261.63, now); // C4
+                osc.frequency.setValueAtTime(329.63, now + 0.1); // E4
+                osc.frequency.setValueAtTime(392.00, now + 0.2); // G4
+                osc.frequency.setValueAtTime(523.25, now + 0.3); // C5
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.5);
+                osc.start(now);
+                osc.stop(now + 0.5);
+            } else if (type === 'gameover') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.linearRampToValueAtTime(50, now + 0.5);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.linearRampToValueAtTime(0.01, now + 0.5);
+                osc.start(now);
+                osc.stop(now + 0.5);
+            }
+        }
+
+        // --- SETUP DO CANVAS E CONTEXTO ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // --- VARIÁVEIS DE ESTADO DO JOGO ---
+        let currentLevel = 1;
+        let lives = 3;
+        let gameActive = false;
+        let keys = {};
+        let touchControls = { left: false, right: false, jump: false };
+
+        // Configurações físicas globais
+        const GRAVITY = 0.5;
+        const FRICTION = 0.85;
+
+        // --- SISTEMA DE PARTÍCULAS ---
+        let particles = [];
+        function createParticles(x, y, color, count = 10) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 6 - 2,
+                    size: Math.random() * 4 + 2,
+                    color: color,
+                    alpha: 1,
+                    decay: Math.random() * 0.03 + 0.01
+                });
+            }
+        }
+
+        function updateParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.alpha -= p.decay;
+                if (p.alpha <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        function drawParticles() {
+            particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, p.size, p.size); // Estilo quadrado pixelado
+                ctx.restore();
+            });
+        }
+
+        // --- ENTIDADE DA RAPOSA (PROTAGONISTA) ---
+        const player = {
+            x: 50,
+            y: 300,
+            width: 32,
+            height: 24,
+            vx: 0,
+            vy: 0,
+            speed: 4.5,
+            jumpForce: -10,
+            isJumping: false,
+            facingRight: true,
+            onGround: false,
+            animationFrame: 0,
+            animationTick: 0,
+
+            reset(startX, startY) {
+                this.x = startX;
+                this.y = startY;
+                this.vx = 0;
+                this.vy = 0;
+                this.isJumping = false;
+                this.onGround = false;
+            },
+
+            update() {
+                // Movimentação lateral
+                let moveLeft = keys['KeyA'] || keys['ArrowLeft'] || touchControls.left;
+                let moveRight = keys['KeyD'] || keys['ArrowRight'] || touchControls.right;
+
+                if (moveLeft) {
+                    this.vx = -this.speed;
+                    this.facingRight = false;
+                } else if (moveRight) {
+                    this.vx = this.speed;
+                    this.facingRight = true;
+                } else {
+                    this.vx *= FRICTION;
+                    if (Math.abs(this.vx) < 0.1) this.vx = 0;
+                }
+
+                // Pulo
+                let jumpPressed = keys['Space'] || keys['KeyW'] || keys['ArrowUp'] || touchControls.jump;
+                if (jumpPressed && this.onGround && !this.isJumping) {
+                    this.vy = this.jumpForce;
+                    this.isJumping = true;
+                    this.onGround = false;
+                    playSound('jump');
+                    createParticles(this.x + this.width / 2, this.y + this.height, '#e5e7eb', 6);
+                }
+
+                // Gravidade gradual (segurar pulo aumenta a altura um pouco)
+                if (this.vy < 0 && !jumpPressed) {
+                    this.vy += GRAVITY * 1.5; // Cai mais rápido se soltar o botão de pular
+                } else {
+                    this.vy += GRAVITY;
+                }
+
+                // Aplicar velocidade
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // Animação simples baseada no movimento
+                if (Math.abs(this.vx) > 0.2 && this.onGround) {
+                    this.animationTick++;
+                    if (this.animationTick > 6) {
+                        this.animationFrame = (this.animationFrame + 1) % 4;
+                        this.animationTick = 0;
+                    }
+                } else {
+                    this.animationFrame = 0;
+                }
+
+                // Forçar limites das laterais do mapa do jogo
+                if (this.x < 0) this.x = 0;
+                if (this.x + this.width > canvas.width) this.x = canvas.width - this.width;
+
+                // Cair fora da tela (morte)
+                if (this.y > canvas.height) {
+                    handleDeath();
+                }
+            },
+
+            draw() {
+                ctx.save();
+                
+                // Desenhar a Raposa com estilo pixel art vetorizado manualmente
+                // Centraliza a escala na posição do jogador
+                ctx.translate(this.x + this.width/2, this.y + this.height/2);
+                if (!this.facingRight) {
+                    ctx.scale(-1, 1);
+                }
+
+                // Offset para compensar o translate
+                const ox = -this.width / 2;
+                const oy = -this.height / 2;
+
+                // Animação de caminhada (mudar levemente a altura do corpo e da cauda)
+                const runOffset = (this.animationFrame % 2 === 0 && Math.abs(this.vx) > 0.5) ? 2 : 0;
+
+                // 1. Cauda Felpuda (Laranja e Ponta Branca)
+                ctx.fillStyle = '#D97706'; // Laranja Escuro
+                ctx.fillRect(ox - 8, oy + 6 + runOffset, 12, 10);
+                ctx.fillStyle = '#FFFFFF'; // Ponta da Cauda Branca
+                ctx.fillRect(ox - 12, oy + 8 + runOffset, 4, 6);
+
+                // 2. Pernas (Pixeladas)
+                ctx.fillStyle = '#4B5563'; // Pernas/patas cinza escuro/pretas do Minecraft
+                // Pata traseira
+                ctx.fillRect(ox + 6, oy + 16 - runOffset, 4, 8 + runOffset);
+                // Pata dianteira
+                ctx.fillRect(ox + 18, oy + 16 + runOffset, 4, 8 - runOffset);
+
+                // 3. Corpo (Laranja com Peito Branco)
+                ctx.fillStyle = '#F59E0B'; // Laranja Minecraft
+                ctx.fillRect(ox + 2, oy + 4, 22, 12);
+                ctx.fillStyle = '#F9FAFB'; // Peito Branco
+                ctx.fillRect(ox + 16, oy + 10, 8, 6);
+
+                // 4. Cabeça
+                ctx.fillStyle = '#F59E0B'; // Cabeça Laranja
+                ctx.fillRect(ox + 16, oy - 2, 14, 12);
+                
+                // Detalhe Branco das bochechas
+                ctx.fillStyle = '#F9FAFB';
+                ctx.fillRect(ox + 24, oy + 6, 6, 4);
+
+                // Focinho Preto
+                ctx.fillStyle = '#111827';
+                ctx.fillRect(ox + 30, oy + 4, 3, 3);
+
+                // Olhos (Preto e Branco tipo Minecraft)
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(ox + 24, oy + 1, 3, 3);
+                ctx.fillStyle = '#111827';
+                ctx.fillRect(ox + 25, oy + 1, 2, 2);
+
+                // Orelhas
+                ctx.fillStyle = '#D97706'; // Orelha Laranja Escura externa
+                ctx.fillRect(ox + 18, oy - 8, 4, 6);
+                ctx.fillStyle = '#FEE2E2'; // Orelha Interna Rosa
+                ctx.fillRect(ox + 19, oy - 6, 2, 4);
+
+                ctx.restore();
+            }
+        };
+
+        // --- DEFINIÇÃO DOS NÍVEIS ---
+        // Tipos de Blocos:
+        // 'grass'  - Bloco de terra com grama em cima (Sólido)
+        // 'dirt'   - Bloco de terra (Sólido)
+        // 'stone'  - Bloco de pedra lisa (Sólido)
+        // 'wood'   - Bloco de madeira (Sólido)
+        // 'leaf'   - Folhas (Sólidas, mas somem 1.5 segundos depois que você pisa nelas!)
+        // 'lava'   - Lava quente (Morte instantânea ao tocar)
+        // 'shroom' - Cogumelo Vermelho (Bouncepad - te arremessa alto!)
+
+        const INGREDIENTS = [
+            { name: "Trigo 🌾", color: "#F59E0B" },
+            { name: "Açúcar 🍬", color: "#FFFFFF" },
+            { name: "Ovo do Minecraft 🥚", color: "#FEF08A" },
+            { name: "Balde de Leite 🪣", color: "#E5E7EB" },
+            { name: "Trigo Extra 🌾", color: "#F59E0B" },
+            { name: "Super Açúcar 🍬", color: "#FFFFFF" },
+            { name: "Ovo Escondido 🥚", color: "#FEF08A" },
+            { name: "Balde de Ouro 🪣", color: "#FBBF24" },
+            { name: "Trigo Lendário 🌾", color: "#F59E0B" },
+            { name: "Açúcar Final 🍬", color: "#FFFFFF" }
+        ];
+
+        const levels = [
+            // NÍVEL 1: Introdução ao Parkour Básico
+            {
+                playerStartX: 50,
+                playerStartY: 300,
+                targetItem: { x: 740, y: 150, width: 24, height: 24 },
+                blocks: [
+                    { x: 0, y: 380, w: 200, h: 70, type: 'grass' },
+                    { x: 260, y: 320, w: 100, h: 130, type: 'grass' },
+                    { x: 420, y: 260, w: 100, h: 190, type: 'grass' },
+                    { x: 580, y: 200, w: 100, h: 250, type: 'grass' },
+                    { x: 720, y: 200, w: 80, h: 250, type: 'stone' }
+                ]
+            },
+            // NÍVEL 2: Perigo com Lava e saltos espaçados
+            {
+                playerStartX: 50,
+                playerStartY: 350,
+                targetItem: { x: 750, y: 250, width: 24, height: 24 },
+                blocks: [
+                    { x: 0, y: 400, w: 150, h: 50, type: 'grass' },
+                    { x: 150, y: 420, w: 500, h: 30, type: 'lava' }, // Fosso de Lava
+                    { x: 220, y: 320, w: 80, h: 30, type: 'wood' },
+                    { x: 380, y: 270, w: 80, h: 30, type: 'wood' },
+                    { x: 540, y: 320, w: 80, h: 30, type: 'wood' },
+                    { x: 700, y: 380, w: 100, h: 70, type: 'grass' }
+                ]
+            },
+            // NÍVEL 3: Introdução ao Super Salto do Cogumelo
+            {
+                playerStartX: 40,
+                playerStartY: 300,
+                targetItem: { x: 400, y: 50, width: 24, height: 24 },
+                blocks: [
+                    { x: 0, y: 360, w: 120, h: 90, type: 'grass' },
+                    { x: 120, y: 420, w: 560, h: 30, type: 'lava' }, // Lava embaixo
+                    { x: 200, y: 360, w: 50, h: 20, type: 'shroom' }, // Cogumelo de Impulso!
+                    { x: 370, y: 150, w: 80, h: 20, type: 'wood' },  // Plataforma do ingrediente
+                    { x: 550, y: 320, w: 50, h: 20, type: 'shroom' }, // Outro trampolim
+                    { x: 680, y: 360, w: 120, h: 90, type: 'grass' }
+                ]
+            },
+            // NÍVEL 4: Plataformas Quebradiças (Folhas)
+            {
+                playerStartX: 50,
+                playerStartY: 300,
+                targetItem: { x: 750, y: 150, width: 24, height: 24 },
+                blocks: [
+                    { x: 0, y: 380, w: 120, h: 70, type: 'grass' },
+                    { x: 120, y: 430, w: 680, h: 20, type: 'lava' },
+                    { x: 180, y: 320, w: 80, h: 20, type: 'leaf' }, // Folhas que caem!
+                    { x: 320, y: 260, w: 80, h: 20, type: 'leaf' },
+                    { x: 460, y: 220, w: 80, h: 20, type: 'leaf' },
+                    { x: 600, y: 180, w: 80, h: 20, type: 'leaf' },
+                    { x: 720, y: 220, w: 80, h: 230, type: 'stone' }
+                ]
+            },
+            // NÍVEL 5: Desafio Misto (Madeira, Lava e Folhas)
+            {
+                playerStartX: 40,
+                playerStartY: 120,
+                targetItem: { x: 750, y: 350, width: 24, height: 24 },
+                blocks: [
+                    { x: 0, y: 180, w: 100, h: 270, type: 'stone' },
+                    { x: 100, y: 420, w: 600, h: 30, type: 'lava' },
+                    { x: 160, y: 220, w: 60, h: 20, type: 'leaf' },
+                    { x: 280, y: 280, w: 60, h: 20, type: 'wood' },
+                    { x: 400, y: 220, w: 60, h: 20, type: 'leaf' },
+                    { x: 520, y: 280, w: 60, h: 20, type: 'wood' },
+                    { x: 620, y: 340, w: 50, h: 20, type: 'shroom' },
+                    { x: 700, y: 400, w: 100, h: 50, type: 'grass' }
+                ]
+            },
+            // NÍVEL 6: O Grande Labirinto de Caverna
+            {
+                playerStartX: 30,
+                playerStartY: 380,
+                targetItem: { x: 50, y: 70, width: 24, height: 24 },
+                blocks: [
+                    { x: 0, y: 420, w: 800, h: 30, type: 'stone' },
+                    // Paredes e divisões do labirinto
+                    { x: 150, y: 280, w: 650, h: 30, type: 'stone' },
+                    { x: 0, y: 160, w: 650, h: 30, type: 'stone' },
+                    // Plataformas de escalada inferior
+                    { x: 250, y: 350, w: 80, h: 20, type: 'wood' },
+                    { x: 450, y: 350, w: 80, h: 20, type: 'wood' },
+                    { x: 680, y: 350, w: 80, h: 20, type: 'shroom' }, // Impulso para subir o andar
+                    // Plataformas de escalada médio
+                    { x: 550, y: 220, w: 80, h: 20, type: 'leaf' },
+                    { x: 350, y: 220, w: 80, h: 20, type: 'wood' },
+                    { x: 150, y: 220, w: 50, h: 20, type: 'shroom' }, // Impulso para subir o último andar
+                    // Plataformas de escalada superior
+                    { x: 300, y: 110, w: 80, h: 20, type: 'leaf' },
+                    { x: 480, y: 110, w: 80, h: 20, type: 'leaf' },
+                    { x: 20, y: 120, w: 100, h: 20, type: 'stone' }
+                ]
+            },
+            // NÍVEL 7: Escalada Vertical sob Lava Instável
+            {
+                playerStartX: 50,
+                playerStartY: 380,
+                targetItem: { x: 740, y: 60, width: 24, height: 24 },
+                blocks: [
+                    { x: 0, y: 420, w: 200, h: 30, type: 'grass' },
+                    { x: 200, y: 430, w: 600, h: 20, type: 'lava' },
+                    // Pilares verticais e saltos curtos
+                    { x: 250, y: 320, w: 60, h: 20, type: 'wood' },
+                    { x: 120, y: 240, w: 60, h: 20, type: 'leaf' },
+                    { x: 280, y: 160, w: 60, h: 20, type: 'wood' },
+                    { x: 440, y: 220, w: 60, h: 20, type: 'leaf' },
+                    { x: 560, y: 140, w: 60, h: 20, type: 'wood' },
+                    { x: 450, y: 80, w: 50, h: 20, type: 'shroom' },
+                    { x: 680, y: 110, w: 120, h: 340, type: 'stone' }
+                ]
+            },
+            // NÍVEL 8: Abismo Sombrio (Saltos de precisão e Folhas)
+            {
+                playerStartX: 40,
+                playerStartY: 300,
+                targetItem: { x: 740, y: 120, width: 24, height: 24 },
+                blocks: [
+                    { x: 0, y: 350, w: 100, h: 100, type: 'stone' },
+                    { x: 100, y: 440, w: 700, h: 10, type: 'lava' },
+                    { x: 160, y: 310, w: 30, h: 140, type: 'stone' }, // Poste estreito
+                    { x: 260, y: 270, w: 30, h: 180, type: 'stone' },
+                    { x: 360, y: 230, w: 30, h: 220, type: 'stone' },
+                    { x: 460, y: 190, w: 30, h: 260, type: 'stone' },
+                    { x: 550, y: 160, w: 60, h: 20, type: 'leaf' },
+                    { x: 640, y: 130, w: 40, h: 20, type: 'shroom' },
+                    { x: 720, y: 180, w: 80, h: 270, type: 'stone' }
+                ]
+            },
+            // NÍVEL 9: Mar de Lava do Nether
+            {
+                playerStartX: 50,
+                playerStartY: 200,
+                targetItem: { x: 740, y: 250, width: 24, height: 24 },
+                blocks: [
+                    { x: 0, y: 250, w: 100, h: 200, type: 'stone' },
+                    { x: 100, y: 400, w: 600, h: 50, type: 'lava' }, // Super mar de lava
+                    { x: 160, y: 320, w: 50, h: 20, type: 'leaf' },
+                    { x: 270, y: 260, w: 50, h: 20, type: 'leaf' },
+                    { x: 380, y: 200, w: 50, h: 20, type: 'leaf' },
+                    { x: 490, y: 260, w: 50, h: 20, type: 'leaf' },
+                    { x: 600, y: 320, w: 50, h: 20, type: 'leaf' },
+                    { x: 700, y: 310, w: 100, h: 140, type: 'stone' }
+                ]
+            },
+            // NÍVEL 10: O Templo do Bolo de Diamante (Grande Desafio Final)
+            {
+                playerStartX: 40,
+                playerStartY: 380,
+                targetItem: { x: 380, y: 100, width: 32, height: 32 },
+                blocks: [
+                    { x: 0, y: 420, w: 120, h: 30, type: 'stone' },
+                    { x: 120, y: 430, w: 560, h: 20, type: 'lava' },
+                    { x: 680, y: 420, w: 120, h: 30, type: 'stone' },
+                    
+                    // Escadaria externa de folhas e madeira
+                    { x: 710, y: 340, w: 60, h: 20, type: 'leaf' },
+                    { x: 600, y: 280, w: 60, h: 20, type: 'wood' },
+                    { x: 480, y: 240, w: 60, h: 20, type: 'leaf' },
+                    { x: 360, y: 200, w: 80, h: 20, type: 'stone' }, // Plataforma do meio
+                    
+                    // Ala esquerda com impulso
+                    { x: 240, y: 240, w: 60, h: 20, type: 'leaf' },
+                    { x: 120, y: 280, w: 60, h: 20, type: 'wood' },
+                    { x: 20, y: 340, w: 60, h: 20, type: 'shroom' }, // Super pulo da esquerda
+                    
+                    // Plataforma flutuante final no topo para alcançar o bolo sagrado!
+                    { x: 150, y: 150, w: 80, h: 20, type: 'wood' },
+                    { x: 570, y: 150, w: 80, h: 20, type: 'wood' },
+                    { x: 360, y: 140, w: 80, h: 15, type: 'stone' }
+                ]
+            }
+        ];
+
+        // Instância das folhas instáveis para controlar o tempo de queda por nível
+        let fallingLeaves = [];
+
+        function initLevel(levelNum) {
+            const lvl = levels[levelNum - 1];
+            player.reset(lvl.playerStartX, lvl.playerStartY);
+            
+            // Recriar folhas instáveis com status limpo
+            fallingLeaves = [];
+            lvl.blocks.forEach((b, index) => {
+                if (b.type === 'leaf') {
+                    fallingLeaves.push({
+                        x: b.x,
+                        y: b.y,
+                        w: b.w,
+                        h: b.h,
+                        id: index,
+                        steppedOn: false,
+                        stepTime: 0,
+                        broken: false,
+                        opacity: 1
+                    });
+                }
+            });
+
+            // Atualizar UI
+            document.getElementById('level-display').innerText = `${levelNum}/10`;
+            const ingredient = INGREDIENTS[levelNum - 1];
+            document.getElementById('target-item').innerText = ingredient.name;
+            document.getElementById('target-item').style.color = ingredient.color;
+            updateLivesDisplay();
+        }
+
+        function updateLivesDisplay() {
+            let hearts = "";
+            for (let i = 0; i < 3; i++) {
+                hearts += i < lives ? "❤️" : "🖤";
+            }
+            document.getElementById('lives-display').innerText = hearts;
+        }
+
+        // --- SISTEMAS DE COLISÃO ---
+        function checkCollision(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+
+        function resolvePlatformCollisions() {
+            const lvl = levels[currentLevel - 1];
+            player.onGround = false;
+
+            // 1. Colisão com os blocos normais do nível
+            lvl.blocks.forEach(block => {
+                // Pular folhas e cogumelos aqui, pois as tratamos separadamente
+                if (block.type === 'leaf' || block.type === 'shroom') return;
+
+                // Caixa de colisão simples para o bloco
+                const bRect = { x: block.x, y: block.y, width: block.w, height: block.h };
+                
+                if (checkCollision(player, bRect)) {
+                    if (block.type === 'lava') {
+                        handleDeath();
+                        return;
+                    }
+
+                    // Resolver colisão (AABB simples)
+                    const overlapX = Math.min(player.x + player.width, bRect.x + bRect.width) - Math.max(player.x, bRect.x);
+                    const overlapY = Math.min(player.y + player.height, bRect.y + bRect.height) - Math.max(player.y, bRect.y);
+
+                    if (overlapX < overlapY) {
+                        // Empurra lateralmente
+                        if (player.x + player.width / 2 < bRect.x + bRect.width / 2) {
+                            player.x -= overlapX;
+                        } else {
+                            player.x += overlapX;
+                        }
+                        player.vx = 0;
+                    } else {
+                        // Empurra verticalmente
+                        if (player.y + player.height / 2 < bRect.y + bRect.height / 2) {
+                            player.y -= overlapY;
+                            player.vy = 0;
+                            player.onGround = true;
+                            player.isJumping = false;
+                        } else {
+                            player.y += overlapY;
+                            player.vy = 0.5; // rebate levemente para baixo
+                        }
+                    }
+                }
+            });
+
+            // 2. Colisão e comportamento especial das FOLHAS QUE CAEM
+            fallingLeaves.forEach(leaf => {
+                if (leaf.broken) return;
+
+                const lRect = { x: leaf.x, y: leaf.y, width: leaf.w, height: leaf.h };
+
+                if (checkCollision(player, lRect)) {
+                    const overlapX = Math.min(player.x + player.width, lRect.x + lRect.width) - Math.max(player.x, lRect.x);
+                    const overlapY = Math.min(player.y + player.height, lRect.y + lRect.height) - Math.max(player.y, lRect.y);
+
+                    if (overlapX > overlapY) {
+                        // Jogador pisou em cima
+                        if (player.y + player.height / 2 < lRect.y + lRect.height / 2) {
+                            player.y -= overlapY;
+                            player.vy = 0;
+                            player.onGround = true;
+                            player.isJumping = false;
+
+                            // Ativar contagem de quebra se ainda não foi pisado
+                            if (!leaf.steppedOn) {
+                                leaf.steppedOn = true;
+                                leaf.stepTime = Date.now();
+                            }
+                        } else {
+                            player.y += overlapY;
+                            player.vy = 0.5;
+                        }
+                    } else {
+                        // Colisão lateral
+                        if (player.x + player.width / 2 < lRect.x + lRect.width / 2) {
+                            player.x -= overlapX;
+                        } else {
+                            player.x += overlapX;
+                        }
+                        player.vx = 0;
+                    }
+                }
+            });
+
+            // 3. Colisão com COGUMELO (Bouncer / Trampolim)
+            lvl.blocks.forEach(block => {
+                if (block.type !== 'shroom') return;
+
+                const bRect = { x: block.x, y: block.y, width: block.w, height: block.h };
+
+                if (checkCollision(player, bRect)) {
+                    // Super impulso vertical!
+                    player.vy = -15; // Lança a raposa bem alto
+                    player.isJumping = true;
+                    player.onGround = false;
+                    playSound('mushroom');
+                    
+                    // Partículas de cogumelo (vermelho e branco)
+                    createParticles(block.x + block.w/2, block.y, '#EF4444', 12);
+                    createParticles(block.x + block.w/2, block.y, '#FFFFFF', 6);
+                }
+            });
+        }
+
+        // --- MANIPULAÇÃO DE DANOS E MORTE ---
+        let lastHitTime = 0;
+        function handleDeath() {
+            const now = Date.now();
+            if (now - lastHitTime < 1000) return; // Proteção contra danos repetitivos imediatos
+            lastHitTime = now;
+
+            lives--;
+            playSound('hit');
+            createParticles(player.x + player.width / 2, player.y + player.height / 2, '#EF4444', 20);
+
+            if (lives <= 0) {
+                gameActive = false;
+                playSound('gameover');
+                document.getElementById('game-over-screen').classList.remove('hidden');
+            } else {
+                // Reinicia a raposa no início do nível atual
+                const lvl = levels[currentLevel - 1];
+                player.reset(lvl.playerStartX, lvl.playerStartY);
+                updateLivesDisplay();
+            }
+        }
+
+        // --- LOOP PRINCIPAL DO JOGO (RENDER/UPDATE) ---
+        function update() {
+            if (!gameActive) return;
+
+            // Atualizar física do jogador
+            player.update();
+
+            // Atualizar estado das folhas quebradiças
+            const now = Date.now();
+            fallingLeaves.forEach(leaf => {
+                if (leaf.steppedOn && !leaf.broken) {
+                    const elapsed = now - leaf.stepTime;
+                    leaf.opacity = Math.max(0, 1 - (elapsed / 1500)); // Esmaece em 1.5 segundos
+                    
+                    // Pequenas partículas caindo enquanto quebra
+                    if (Math.random() < 0.2) {
+                        createParticles(leaf.x + Math.random() * leaf.w, leaf.y + leaf.h, '#10B981', 1);
+                    }
+
+                    if (elapsed >= 1500) {
+                        leaf.broken = true;
+                        createParticles(leaf.x + leaf.w/2, leaf.y + leaf.h/2, '#047857', 15);
+                    }
+                }
+            });
+
+            // Resolver colisões com o mapa e plataformas
+            resolvePlatformCollisions();
+
+            // Verificar se coletou o ingrediente do nível
+            const lvl = levels[currentLevel - 1];
+            if (checkCollision(player, lvl.targetItem)) {
+                handleLevelWin();
+            }
+
+            // Atualizar partículas estéticas
+            updateParticles();
+        }
+
+        function draw() {
+            // Limpar o Canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Desenhar o Fundo (Céu degradê clássico do Minecraft)
+            const skyGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            skyGradient.addColorStop(0, '#5c94fc');
+            skyGradient.addColorStop(1, '#9cbcfc');
+            ctx.fillStyle = skyGradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Nuvens pixeladas decorativas ao fundo
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+            ctx.fillRect(80, 50, 120, 30);
+            ctx.fillRect(120, 35, 60, 15);
+
+            ctx.fillRect(480, 80, 150, 40);
+            ctx.fillRect(530, 60, 80, 20);
+
+            // Sol quadrado clássico do Minecraft
+            ctx.fillStyle = '#FEF08A';
+            ctx.fillRect(700, 30, 50, 50);
+
+            // 2. Desenhar os blocos e plataformas do nível
+            const lvl = levels[currentLevel - 1];
+            
+            // Desenhar os blocos padrão do Minecraft
+            lvl.blocks.forEach(block => {
+                if (block.type === 'leaf' || block.type === 'shroom') return; // Renderizados separadamente
+                
+                ctx.save();
+                
+                if (block.type === 'grass') {
+                    // Bloco de Grama (Verde no topo, marrom embaixo)
+                    ctx.fillStyle = '#15803D'; // Verde Escuro Grama
+                    ctx.fillRect(block.x, block.y, block.w, Math.min(block.h, 12));
+                    
+                    ctx.fillStyle = '#78350F'; // Terra Marrom
+                    if (block.h > 12) {
+                        ctx.fillRect(block.x, block.y + 12, block.w, block.h - 12);
+                    }
+                    
+                    // Detalhes pixelados na borda da grama
+                    ctx.fillStyle = '#166534';
+                    for (let xOffset = 0; xOffset < block.w; xOffset += 16) {
+                        ctx.fillRect(block.x + xOffset, block.y + 12, 8, 6);
+                    }
+                } 
+                else if (block.type === 'dirt') {
+                    ctx.fillStyle = '#78350F'; // Bloco de pura terra
+                    ctx.fillRect(block.x, block.y, block.w, block.h);
+                    ctx.fillStyle = '#451a03'; // Detalhes escuros de terra
+                    for (let i = 0; i < block.w; i += 20) {
+                        ctx.fillRect(block.x + i + 4, block.y + 10, 6, 6);
+                    }
+                } 
+                else if (block.type === 'stone') {
+                    ctx.fillStyle = '#4B5563'; // Pedra do Minecraft (Cinza)
+                    ctx.fillRect(block.x, block.y, block.w, block.h);
+                    
+                    // Detalhes de pedra pixelada
+                    ctx.fillStyle = '#374151';
+                    for (let i = 0; i < block.w; i += 24) {
+                        ctx.fillRect(block.x + i, block.y, 4, block.h);
+                        ctx.fillRect(block.x, block.y + i, block.w, 4);
+                    }
+                } 
+                else if (block.type === 'wood') {
+                    ctx.fillStyle = '#B45309'; // Tronco / Madeira (Marrom Claro)
+                    ctx.fillRect(block.x, block.y, block.w, block.h);
+                    
+                    // Veios de madeira escuros
+                    ctx.fillStyle = '#78350F';
+                    ctx.fillRect(block.x, block.y + 4, block.w, 4);
+                    ctx.fillRect(block.x, block.y + block.h - 8, block.w, 4);
+                } 
+                else if (block.type === 'lava') {
+                    // Lava animada usando ondas simples baseadas no tempo
+                    const lavaTime = Date.now() * 0.005;
+                    ctx.fillStyle = '#EA580C'; // Laranja de Lava
+                    ctx.fillRect(block.x, block.y, block.w, block.h);
+
+                    // Superfície amarela piscante da lava
+                    ctx.fillStyle = '#FBBF24';
+                    for (let xOffset = 0; xOffset < block.w; xOffset += 16) {
+                        const waveY = Math.sin(lavaTime + xOffset) * 4;
+                        ctx.fillRect(block.x + xOffset, block.y + waveY, 12, 6);
+                    }
+                }
+                ctx.restore();
+            });
+
+            // Desenhar as Folhas Instáveis (Tipo: 'leaf')
+            fallingLeaves.forEach(leaf => {
+                if (leaf.broken) return;
+
+                ctx.save();
+                ctx.globalAlpha = leaf.opacity;
+                
+                // Estilo Bloco de Folhas do Minecraft
+                ctx.fillStyle = '#047857'; // Verde Folha Escuro
+                ctx.fillRect(leaf.x, leaf.y, leaf.w, leaf.h);
+
+                // Textura pixelada das folhas
+                ctx.fillStyle = '#065F46';
+                for (let i = 0; i < leaf.w; i += 12) {
+                    ctx.fillRect(leaf.x + i + 2, leaf.y + 4, 6, 6);
+                    ctx.fillRect(leaf.x + i + 6, leaf.y + 12, 4, 4);
+                }
+                ctx.restore();
+            });
+
+            // Desenhar os Cogumelos (Bouncers)
+            lvl.blocks.forEach(block => {
+                if (block.type !== 'shroom') return;
+
+                ctx.save();
+                // Chapéu do Cogumelo Vermelho do Minecraft
+                ctx.fillStyle = '#EF4444';
+                ctx.fillRect(block.x, block.y, block.w, block.h - 6);
+                
+                // Pontinhos Brancos clássicos do cogumelo
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(block.x + 6, block.y + 2, 4, 4);
+                ctx.fillRect(block.x + block.w - 12, block.y + 4, 4, 4);
+
+                // Talo do Cogumelo
+                ctx.fillStyle = '#F3F4F6';
+                ctx.fillRect(block.x + (block.w / 2) - 4, block.y + block.h - 6, 8, 6);
+                ctx.restore();
+            });
+
+            // 3. Desenhar o Ingrediente Alvo (Objetivo)
+            const item = lvl.targetItem;
+            const ingredientInfo = INGREDIENTS[currentLevel - 1];
+            ctx.save();
+            
+            // Efeito flutuante de levitação e brilho no ingrediente
+            const hoverOffset = Math.sin(Date.now() * 0.007) * 5;
+            
+            // Brilho do item
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = ingredientInfo.color;
+
+            // Desenhar Caixa/Item estilizado
+            ctx.fillStyle = ingredientInfo.color;
+            ctx.fillRect(item.x, item.y + hoverOffset, item.width, item.height);
+
+            // Borda preta retro no item para dar destaque
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(item.x, item.y + hoverOffset, item.width, item.height);
+
+            // Detalhe interno simbólico (Ícones simples em pixel)
+            ctx.fillStyle = '#111827';
+            ctx.fillRect(item.x + 6, item.y + hoverOffset + 6, 4, 4);
+            ctx.fillRect(item.x + item.width - 10, item.y + hoverOffset + item.height - 10, 4, 4);
+
+            ctx.restore();
+
+            // 4. Desenhar o Protagonista (Raposa)
+            player.draw();
+
+            // 5. Desenhar as Partículas
+            drawParticles();
+        }
+
+        // --- SISTEMA DE PROGRESSÃO DE NÍVEL ---
+        function handleLevelWin() {
+            gameActive = false;
+            playSound('level-win');
+            
+            // Partículas festivas de vitória do nível
+            createParticles(player.x, player.y, '#FBBF24', 30);
+            createParticles(player.x, player.y, '#10B981', 15);
+
+            if (currentLevel < 10) {
+                const finishedIngredient = INGREDIENTS[currentLevel - 1].name;
+                document.getElementById('level-win-message').innerHTML = `
+                    Você obteve o item: <span class="text-yellow-400">${finishedIngredient}</span>!<br>
+                    Prepare-se para o nível ${currentLevel + 1}.
+                `;
+                document.getElementById('next-level-screen').classList.remove('hidden');
+            } else {
+                // Fim do Jogo - Vitória Final!
+                document.getElementById('victory-screen').classList.remove('hidden');
+            }
+        }
+
+        function nextLevel() {
+            currentLevel++;
+            document.getElementById('next-level-screen').classList.add('hidden');
+            initLevel(currentLevel);
+            gameActive = true;
+        }
+
+        function restartGame() {
+            lives = 3;
+            currentLevel = 1;
+            document.getElementById('game-over-screen').classList.add('hidden');
+            document.getElementById('victory-screen').classList.add('hidden');
+            initLevel(currentLevel);
+            gameActive = true;
+        }
+
+        // --- LOOP DO JOGO PRINCIPAL ---
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // --- CONTROLES DE ENTRADA (TECLADO) ---
+        window.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            // Evitar rolagem de página indesejada usando a barra de espaço ou as setas
+            if (['Space', 'ArrowUp', 'ArrowDown', 'KeyW', 'KeyS'].includes(e.code)) {
+                e.preventDefault();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+
+        // --- CONTROLES VIRTUAIS (TOUCH SCREEN) ---
+        function setupTouchControls() {
+            const btnLeft = document.getElementById('ctrl-left');
+            const btnRight = document.getElementById('ctrl-right');
+            const btnJump = document.getElementById('ctrl-jump');
+
+            // Prevenir comportamento padrão de toque (zoom/scroll)
+            const preventDefaultTouch = (e) => {
+                if (e.cancelable) e.preventDefault();
+            };
+
+            // Esquerda
+            btnLeft.addEventListener('touchstart', (e) => {
+                preventDefaultTouch(e);
+                touchControls.left = true;
+            });
+            btnLeft.addEventListener('touchend', (e) => {
+                preventDefaultTouch(e);
+                touchControls.left = false;
+            });
+
+            // Direita
+            btnRight.addEventListener('touchstart', (e) => {
+                preventDefaultTouch(e);
+                touchControls.right = true;
+            });
+            btnRight.addEventListener('touchend', (e) => {
+                preventDefaultTouch(e);
+                touchControls.right = false;
+            });
+
+            // Pulo
+            btnJump.addEventListener('touchstart', (e) => {
+                preventDefaultTouch(e);
+                touchControls.jump = true;
+            });
+            btnJump.addEventListener('touchend', (e) => {
+                preventDefaultTouch(e);
+                touchControls.jump = false;
+            });
+        }
+
+        // --- ASSOCIAÇÃO DE EVENTOS DOS BOTÕES ---
+        document.getElementById('start-btn').addEventListener('click', () => {
+            document.getElementById('start-screen').classList.add('hidden');
+            // Ativa o contexto de som no primeiro clique do usuário
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            restartGame();
+        });
+
+        document.getElementById('next-level-btn').addEventListener('click', nextLevel);
+        document.getElementById('restart-btn').addEventListener('click', restartGame);
+        document.getElementById('play-again-btn').addEventListener('click', restartGame);
+
+        // Inicializar configurações do sistema
+        setupTouchControls();
+        initLevel(1);
+        gameLoop();
+    </script>
+</body>
+</html>
